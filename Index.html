@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>研究生論文進度管制</title>
+<meta name="claude:search" content="研究生論文進度管制工具。可新增學生、設定預定日期並自動顯示綠黃紅燈號，產生五階段論文時程與提醒日，記錄月進度報告，並勾選風險預警指標。資料儲存在本機瀏覽器。類似論文進度追蹤表或甘特式管制表。">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1b2733;--mute:#5d6b79;--line:#d9e0e6;--brand:#0b5c73;--brand-ink:#fff;
+--g-bg:#dff3e6;--g-ink:#14623a;--y-bg:#fdf0c9;--y-ink:#7a5200;--r-bg:#fbdcdc;--r-ink:#9b1c1c;--d-bg:#e6e9ee;--d-ink:#434f5c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--card:#18222b;--ink:#e6ecf1;--mute:#98a6b3;--line:#2b3946;--brand:#5cc0da;--brand-ink:#08222b;
+--g-bg:#17382a;--g-ink:#8fe0b2;--y-bg:#3d3314;--y-ink:#f0cf72;--r-bg:#40201f;--r-ink:#f4a3a3;--d-bg:#26313b;--d-ink:#b6c2cd}}
+:root[data-theme="dark"]{--bg:#10171d;--card:#18222b;--ink:#e6ecf1;--mute:#98a6b3;--line:#2b3946;--brand:#5cc0da;--brand-ink:#08222b;
+--g-bg:#17382a;--g-ink:#8fe0b2;--y-bg:#3d3314;--y-ink:#f0cf72;--r-bg:#40201f;--r-ink:#f4a3a3;--d-bg:#26313b;--d-ink:#b6c2cd}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--brand);z-index:20}
+header{background:var(--brand);color:var(--brand-ink);padding:18px 16px 0}
+.wrap{max-width:980px;margin:0 auto}
+h1{margin:0;font-size:22px;letter-spacing:.02em}
+.sub{margin:2px 0 12px;font-size:13px;opacity:.85}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav button{flex:1 0 auto;background:transparent;border:0;color:inherit;opacity:.75;padding:10px 14px;font:inherit;font-weight:600;border-bottom:3px solid transparent;cursor:pointer}
+nav button[aria-selected="true"]{opacity:1;border-color:currentColor}
+main{padding:16px}
+section{display:none}section.on{display:block}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;border-left-width:6px}
+.card[data-l="g"]{border-left-color:var(--g-ink)}.card[data-l="y"]{border-left-color:#d49a00}.card[data-l="r"]{border-left-color:var(--r-ink)}.card[data-l="d"]{border-left-color:var(--d-ink)}
+.top{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.top input{font-weight:700;font-size:17px;flex:1;min-width:0}
+.f{display:block;margin-bottom:8px}.f>span{display:block;font-size:12.5px;color:var(--mute);margin-bottom:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-height:38px}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.badge{display:inline-block;border-radius:6px;padding:3px 9px;font-size:13px;font-weight:700;white-space:nowrap}
+.b-g{background:var(--g-bg);color:var(--g-ink)}.b-y{background:var(--y-bg);color:var(--y-ink)}.b-r{background:var(--r-bg);color:var(--r-ink)}.b-d,.b-n{background:var(--d-bg);color:var(--d-ink)}
+.btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:7px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:500;padding:5px 10px;font-size:13px}
+.btn.armed{background:var(--r-bg);color:var(--r-ink);border-color:var(--r-ink)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line)}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;font-size:14px}
+th{background:var(--d-bg);font-size:13px}
+td input{min-width:64px}
+.note{color:var(--mute);font-size:13px}
+.rk{display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer}
+.rk input{width:20px;min-height:20px;margin-top:3px;flex:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.panel h2{margin:0 0 8px;font-size:17px}
+.rules li{margin-bottom:4px}
+@media (max-width:520px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>研究生論文進度管制</h1>
+<p class="sub">今天是 <span id="today"></span>　資料只存在這支瀏覽器</p>
+<nav role="tablist" id="tabs">
+<button role="tab" data-tab="track" aria-selected="true">進度追蹤</button>
+<button role="tab" data-tab="time" aria-selected="false">個人時程</button>
+<button role="tab" data-tab="rep" aria-selected="false">月進度報告</button>
+<button role="tab" data-tab="risk" aria-selected="false">風險預警</button>
+<button role="tab" data-tab="help" aria-selected="false">說明與設定</button>
+</nav></div></header>
+<main><div class="wrap">
+<section id="track" class="on"></section>
+<section id="time"></section>
+<section id="rep"></section>
+<section id="risk"></section>
+<section id="help"></section>
+</div></main>
+<script>
+var KEY="thesis-tracker-v1";
+var STAGES=[
+ {n:"1. 選題與文獻",o:"指導教授確定、文獻回顧初稿、研究問題與假設",c:"教授簽核研究方向"},
+ {n:"2. 計畫書",o:"研究計畫書（問題、方法、時程）",c:"計畫書審查／口試"},
+ {n:"3. 研究執行",o:"資料蒐集、實驗或分析結果",c:"中期進度報告"},
+ {n:"4. 撰寫",o:"完整論文初稿，逐章交付",c:"教授逐章回饋"},
+ {n:"5. 口試與修訂",o:"口試版論文、修訂版、離校手續",c:"學位考試"}];
+var STAGE_OPTS=STAGES.map(function(s){return s.n}).concat(["已畢業／離校"]);
+var RISKS=["連續兩次缺席會談或未繳進度表","計畫書審查延後","研究方法需大幅更改","資料蒐集受阻（受試者、倫理審查、儀器）","身心或經濟壓力出現警訊"];
+var filter="all";
+function uid(){return "s"+Date.now().toString(36)+Math.floor(Math.random()*1e4)}
+function blank(){return {id:uid(),name:"",advisor:"",stage:STAGE_OPTS[0],last:"",next:"",due:"",done:"",note:"",enroll:"",risks:[0,0,0,0,0],mdone:["","","","",""]}}
+function seed(){var s=blank();s.name="王小明（範例）";s.advisor="陳教授";s.stage=STAGE_OPTS[2];s.last="問卷前測";s.next="正式施測（回收 200 份）";s.due="2026-12-15";s.note="等待倫理審查";s.enroll="2026-09-01";s.risks[3]=1;
+ return {params:{y:0,r:60,rem:30},plan:[[1,6],[7,9],[10,16],[17,21],[22,24]],students:[s],reports:[],sel:s.id}}
+function load(){try{var r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var S=load();
+function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function today(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function pd(s){if(!s)return null;var a=s.split("-");return new Date(+a[0],+a[1]-1,+a[2])}
+function fd(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+"/"+(m<10?"0":"")+m+"/"+(x<10?"0":"")+x}
+function diff(a,b){return Math.round((a-b)/864e5)}
+function addM(d,m){var t=new Date(d.getFullYear(),d.getMonth()+m,1);var last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(d.getDate(),last));return t}
+function addD(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)}
+function lightOf(s){
+ if(s.done)return ["d","✅ 完成"];
+ if(!s.due)return ["n","未設定預定日"];
+ var late=Math.max(0,diff(today(),pd(s.due)));
+ if(late<=S.params.y)return ["g","🟢 綠燈"];
+ if(late<=S.params.r)return ["y","🟡 黃燈，落後 "+late+" 天"];
+ return ["r","🔴 紅燈，落後 "+late+" 天"]}
+function riskOf(s){var n=s.risks.reduce(function(a,b){return a+(b?1:0)},0);
+ return [n,n==0?["g","🟢 正常"]:n==1?["y","🟡 留意"]:["r","🔴 需介入"]]}
+function inp(k,id,f,v,type,x){return '<input type="'+(type||"text")+'" data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(v)+'" '+(x||"")+'>'}
+function fld(l,h){return '<label class="f"><span>'+l+'</span>'+h+'</label>'}
+function opts(list,cur){return list.map(function(o){return '<option'+(o==cur?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
+function delBtn(act,id){return '<button class="btn ghost" data-act="'+act+'" data-id="'+id+'">刪除</button>'}
+
+function rTrack(){
+ var h='<div class="bar"><div class="chips" id="chips">'+
+ [["all","全部"],["g","🟢 綠燈"],["y","🟡 黃燈"],["r","🔴 紅燈"],["d","✅ 完成"]].map(function(c){
+  return '<button class="chip" data-f="'+c[0]+'" aria-pressed="'+(filter==c[0])+'">'+c[1]+' <b data-d="cnt" data-k="'+c[0]+'"></b></button>'}).join("")+
+ '</div><button class="btn" data-act="add">新增學生</button></div>';
+ if(!S.students.length)h+='<div class="empty">還沒有學生。按「新增學生」開始建立進度。</div>';
+ h+='<div class="grid">'+S.students.map(function(s){
+  return '<div class="card" data-d="card" data-id="'+s.id+'"><div class="top">'+inp("s",s.id,"name",s.name,"text",'placeholder="學生姓名"')+
+  '<span class="badge" data-d="light" data-id="'+s.id+'"></span></div>'+
+  fld("指導教授",inp("s",s.id,"advisor",s.advisor))+
+  fld("目前階段",'<select data-k="s" data-id="'+s.id+'" data-f="stage">'+opts(STAGE_OPTS,s.stage)+'</select>')+
+  fld("上次完成事項",inp("s",s.id,"last",s.last))+
+  fld("下次目標（需可驗收）",inp("s",s.id,"next",s.next))+
+  '<div class="two">'+fld("預定日期",inp("s",s.id,"due",s.due,"date"))+fld("實際完成日期",inp("s",s.id,"done",s.done,"date"))+'</div>'+
+  fld("備註",inp("s",s.id,"note",s.note))+
+  '<div style="text-align:right">'+delBtn("delS",s.id)+'</div></div>'}).join("")+'</div>';
+ document.getElementById("track").innerHTML=h}
+
+function rTime(){
+ var h="";
+ if(!S.students.length){document.getElementById("time").innerHTML='<div class="empty">請先在「進度追蹤」新增學生。</div>';return}
+ if(!S.students.some(function(s){return s.id==S.sel}))S.sel=S.students[0].id;
+ var s=S.students.filter(function(x){return x.id==S.sel})[0];
+ h+='<div class="panel"><div class="two">'+fld("學生",'<select id="selS">'+S.students.map(function(x){return '<option value="'+x.id+'"'+(x.id==S.sel?" selected":"")+'>'+esc(x.name||"（未命名）")+'</option>'}).join("")+'</select>')+
+ fld("入學日期",inp("s",s.id,"enroll",s.enroll,"date"))+'</div>'+
+ '<p class="note" style="margin:0">起始月與結束月可依博士班或不同領域調整，所有學生共用。截止日前 '+S.params.rem+' 天會顯示「即將到期」。</p></div>';
+ if(!s.enroll){h+='<div class="empty">輸入入學日期後，這裡會產生五個階段的起訖日與提醒日。</div>';document.getElementById("time").innerHTML=h;return}
+ h+='<div class="scroll"><table><tr><th>階段</th><th>起始月</th><th>結束月</th><th>開始日</th><th>截止日</th><th>提醒日</th><th>關鍵產出／查核方式</th><th>實際完成日</th><th>狀態</th></tr>'+
+ STAGES.map(function(st,i){return '<tr><td><b>'+st.n+'</b></td>'+
+  '<td><input type="number" min="1" data-k="m" data-i="'+i+'" data-j="0" value="'+S.plan[i][0]+'"></td>'+
+  '<td><input type="number" min="1" data-k="m" data-i="'+i+'" data-j="1" value="'+S.plan[i][1]+'"></td>'+
+  '<td data-d="t" data-w="start" data-i="'+i+'"></td><td data-d="t" data-w="end" data-i="'+i+'"></td><td data-d="t" data-w="rem" data-i="'+i+'"></td>'+
+  '<td>'+st.o+'<br><span class="note">查核：'+st.c+'</span></td>'+
+  '<td><input type="date" data-k="md" data-id="'+s.id+'" data-i="'+i+'" value="'+esc(s.mdone[i])+'"></td>'+
+  '<td><span class="badge" data-d="t" data-w="status" data-i="'+i+'"></span></td></tr>'}).join("")+'</table></div>';
+ document.getElementById("time").innerHTML=h}
+
+function rRep(){
+ var names=S.students.map(function(s){return s.name||"（未命名）"});
+ var d=today(),m=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2);
+ var h='<div class="panel"><h2>新增月報告</h2><div class="two">'+
+ fld("月份",'<input type="month" id="rM" value="'+m+'">')+fld("學生",'<select id="rN">'+opts(names,"")+'</select>')+'</div>'+
+ fld("本月完成事項",'<input id="rD">')+
+ fld("與預定時程差距",'<select id="rG"><option>正常</option><option>超前</option><option>落後</option></select>')+
+ fld("遭遇困難／需要資源",'<input id="rH">')+fld("下月目標（需可驗收）",'<input id="rX">')+
+ '<button class="btn" data-act="addR">加入報告</button></div>';
+ if(!S.reports.length)h+='<div class="empty">還沒有月報告。每月請學生繳交一頁式報告，並在這裡記錄。</div>';
+ h+='<div class="grid">'+S.reports.slice().reverse().map(function(r){
+  var cls=r.gap=="落後"?"y":"g";
+  return '<div class="card"><div class="top"><b style="flex:1">'+esc(r.name)+'　'+esc(r.month)+'</b><span class="badge b-'+cls+'">'+esc(r.gap)+'</span></div>'+
+  '<p style="margin:0 0 6px"><span class="note">完成事項</span><br>'+esc(r.done)+'</p>'+
+  '<p style="margin:0 0 6px"><span class="note">困難與資源</span><br>'+esc(r.hard||"無")+'</p>'+
+  '<p style="margin:0 0 8px"><span class="note">下月目標</span><br>'+esc(r.next)+'</p><div style="text-align:right">'+delBtn("delR",r.id)+'</div></div>'}).join("")+'</div>';
+ document.getElementById("rep").innerHTML=h}
+
+function rRisk(){
+ var h='<p class="note">勾選已出現的狀況。0 項為正常，1 項為留意，2 項以上需介入：教授、學生與系所三方會談。</p>';
+ if(!S.students.length)h+='<div class="empty">請先在「進度追蹤」新增學生。</div>';
+ h+='<div class="grid">'+S.students.map(function(s){
+  return '<div class="card" data-d="rcard" data-id="'+s.id+'"><div class="top"><b style="flex:1">'+esc(s.name||"（未命名）")+'</b><span class="badge" data-d="risk" data-id="'+s.id+'"></span></div>'+
+  RISKS.map(function(t,i){return '<label class="rk"><input type="checkbox" data-k="rk" data-id="'+s.id+'" data-i="'+i+'"'+(s.risks[i]?" checked":"")+'><span>'+t+'</span></label>'}).join("")+'</div>'}).join("")+'</div>';
+ document.getElementById("risk").innerHTML=h}
+
+function rHelp(){
+ var P=S.params;
+ document.getElementById("help").innerHTML=
+ '<div class="panel"><h2>燈號設定</h2><div class="two">'+
+ fld("黃燈起點：落後天數大於此值",'<input type="number" min="0" data-k="p" data-f="y" value="'+P.y+'">')+
+ fld("紅燈起點：落後天數大於此值",'<input type="number" min="0" data-k="p" data-f="r" value="'+P.r+'">')+
+ fld("檢核點提前提醒天數",'<input type="number" min="0" data-k="p" data-f="rem" value="'+P.rem+'">')+'</div>'+
+ '<ul class="rules"><li>🟢 綠燈：沒有落後</li><li>🟡 黃燈：落後但未達紅燈起點，學生需提出補救計畫</li><li>🔴 紅燈：落後超過紅燈起點或卡關，教授、學生與系所三方會談</li><li>✅ 完成：已填實際完成日期</li></ul></div>'+
+ '<div class="panel"><h2>管制機制</h2><ul class="rules"><li>每 2 週一次 15 到 30 分鐘會談，執行期可改為每月一次。學生會前 2 天繳進度表，會後 1 天內寄出會議紀錄。</li>'+
+ '<li>每月繳一頁式報告：完成事項、與時程差距、困難、下月目標。</li><li>計畫書審查、中期報告、論文初稿、口試申請都設明確截止日，並提前 1 個月提醒。</li>'+
+ '<li>教授建議 2 週內回覆稿件；系所維護總表並追蹤紅燈個案。</li><li>管制的目的是及早發現問題，語氣以支持為主；遇到風險先處理卡在哪裡，再談時程，必要時協助延畢或休學規劃。</li></ul></div>'+
+ '<div class="panel"><h2>資料</h2><p class="note">資料存在這支瀏覽器，換裝置或清除瀏覽資料後不會保留。</p><button class="btn ghost" data-act="reset">重設為範例資料</button></div>'}
+
+function derive(){
+ var c={all:0,g:0,y:0,r:0,d:0},T=today();
+ S.students.forEach(function(s){var l=lightOf(s);if(l[0]!="n")c[l[0]]++;c.all++});
+ document.querySelectorAll('[data-d="cnt"]').forEach(function(e){e.textContent=c[e.dataset.k]});
+ document.querySelectorAll('[data-d="card"]').forEach(function(e){
+  var s=S.students.filter(function(x){return x.id==e.dataset.id})[0];if(!s)return;var l=lightOf(s);
+  e.dataset.l=l[0];e.style.display=(filter=="all"||filter==l[0])?"":"none"});
+ document.querySelectorAll('[data-d="light"]').forEach(function(e){
+  var s=S.students.filter(function(x){return x.id==e.dataset.id})[0];if(!s)return;var l=lightOf(s);
+  e.className="badge b-"+l[0];e.textContent=l[1]});
+ document.querySelectorAll('[data-d="risk"]').forEach(function(e){
+  var s=S.students.filter(function(x){return x.id==e.dataset.id})[0];if(!s)return;var r=riskOf(s)[1];
+  e.className="badge b-"+r[0];e.textContent=r[1]});
+ var cur=S.students.filter(function(x){return x.id==S.sel})[0];
+ if(cur&&cur.enroll)document.querySelectorAll('[data-d="t"]').forEach(function(e){
+  var i=+e.dataset.i,p=S.plan[i],en=pd(cur.enroll);
+  var st=addM(en,p[0]-1),end=addD(addM(en,p[1]),-1),rem=addD(end,-S.params.rem);
+  var w=e.dataset.w;
+  if(w=="start")e.textContent=fd(st);
+  if(w=="end")e.textContent=fd(end);
+  if(w=="rem")e.textContent=fd(rem);
+  if(w=="status"){var t,k;
+   if(cur.mdone[i]){t="✅ 完成";k="d"}
+   else if(T<st){t="尚未開始";k="n"}
+   else if(T>end){t="🔴 逾期 "+diff(T,end)+" 天";k="r"}
+   else if(T>=rem){t="🟡 即將到期，剩 "+diff(end,T)+" 天";k="y"}
+   else{t="🟢 進行中";k="g"}
+   e.className="badge b-"+k;e.textContent=t}})}
+
+function renderAll(){rTrack();rTime();rRep();rRisk();rHelp();derive()}
+
+document.addEventListener("change",function(e){
+ var t=e.target;
+ if(t.id=="selS"){S.sel=t.value;save();rTime();derive();return}
+ var k=t.dataset.k;if(!k)return;
+ var s=S.students.filter(function(x){return x.id==t.dataset.id})[0];
+ if(k=="s"&&s){s[t.dataset.f]=t.value;if(t.dataset.f=="name"){rTime();rRisk()}if(t.dataset.f=="enroll")rTime()}
+ if(k=="p")S.params[t.dataset.f]=Math.max(0,Number(t.value)||0);
+ if(k=="m")S.plan[+t.dataset.i][+t.dataset.j]=Math.max(1,Number(t.value)||1);
+ if(k=="md"&&s)s.mdone[+t.dataset.i]=t.value;
+ if(k=="rk"&&s)s.risks[+t.dataset.i]=t.checked?1:0;
+ save();derive()});
+
+document.addEventListener("click",function(e){
+ var t=e.target.closest("button");if(!t)return;
+ if(t.dataset.tab){
+  document.querySelectorAll("#tabs button").forEach(function(b){b.setAttribute("aria-selected",b==t)});
+  document.querySelectorAll("section").forEach(function(x){x.classList.toggle("on",x.id==t.dataset.tab)});return}
+ if(t.classList.contains("chip")){filter=t.dataset.f;document.querySelectorAll(".chip").forEach(function(c){c.setAttribute("aria-pressed",c==t)});derive();return}
+ var a=t.dataset.act;if(!a)return;
+ if(a=="add"){S.students.push(blank());save();renderAll();var n=document.querySelectorAll('#track input[data-f="name"]');n[n.length-1].focus();return}
+ if(a=="addR"){
+  var nm=document.getElementById("rN").value,dn=document.getElementById("rD").value.trim();
+  if(!nm||!dn){t.textContent="請先選學生並填寫完成事項";return}
+  S.reports.push({id:uid(),month:document.getElementById("rM").value,name:nm,done:dn,gap:document.getElementById("rG").value,hard:document.getElementById("rH").value,next:document.getElementById("rX").value});
+  save();rRep();return}
+ if(a=="delS"||a=="delR"||a=="reset"){
+  if(!t.dataset.armed){t.dataset.armed=1;t.dataset.txt=t.textContent;t.classList.add("armed");t.textContent="再按一次確認";
+   setTimeout(function(){t.dataset.armed="";t.classList.remove("armed");t.textContent=t.dataset.txt},3000);return}
+  if(a=="delS")S.students=S.students.filter(function(x){return x.id!=t.dataset.id});
+  if(a=="delR")S.reports=S.reports.filter(function(x){return x.id!=t.dataset.id});
+  if(a=="reset")S=seed();
+  save();renderAll()}});
+
+document.getElementById("today").textContent=fd(today());
+renderAll();
+</script>
+</body>
+</html>
